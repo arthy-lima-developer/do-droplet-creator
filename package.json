@@ -1,0 +1,19 @@
+{
+  "name": "do-droplet-creator",
+  "version": "1.0.0",
+  "description": "One-click DigitalOcean droplet creator with Cockpit and NVM",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "axios": "^1.13.2",
+    "cors": "^2.8.5",
+    "dotenv": "^17.2.3",
+    "express": "^5.1.0"
+  }
+}

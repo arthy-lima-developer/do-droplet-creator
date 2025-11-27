@@ -1,0 +1,894 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Droplet Deploy</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-primary: #0a0a0f;
+      --bg-secondary: #12121a;
+      --bg-card: rgba(22, 22, 31, 0.8);
+      --bg-input: #1a1a24;
+      --border: rgba(255, 255, 255, 0.08);
+      --border-focus: rgba(99, 102, 241, 0.5);
+      --text-primary: #ffffff;
+      --text-secondary: #a1a1aa;
+      --text-muted: #52525b;
+      --accent: #6366f1;
+      --accent-hover: #818cf8;
+      --accent-glow: rgba(99, 102, 241, 0.35);
+      --success: #10b981;
+      --success-glow: rgba(16, 185, 129, 0.25);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: var(--bg-primary);
+      color: var(--text-primary);
+      min-height: 100vh;
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .bg-effects {
+      position: fixed;
+      inset: 0;
+      overflow: hidden;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .orb {
+      position: absolute;
+      border-radius: 50%;
+      filter: blur(80px);
+      opacity: 0.5;
+      animation: float 20s ease-in-out infinite;
+    }
+
+    .orb-1 {
+      width: 600px;
+      height: 600px;
+      background: radial-gradient(circle, rgba(99, 102, 241, 0.4) 0%, transparent 70%);
+      top: -200px;
+      left: -200px;
+    }
+
+    .orb-2 {
+      width: 500px;
+      height: 500px;
+      background: radial-gradient(circle, rgba(139, 92, 246, 0.3) 0%, transparent 70%);
+      bottom: -150px;
+      right: -150px;
+      animation-delay: -10s;
+    }
+
+    .orb-3 {
+      width: 300px;
+      height: 300px;
+      background: radial-gradient(circle, rgba(6, 182, 212, 0.25) 0%, transparent 70%);
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      animation-delay: -5s;
+    }
+
+    @keyframes float {
+      0%, 100% { transform: translate(0, 0) scale(1); }
+      33% { transform: translate(30px, -30px) scale(1.05); }
+      66% { transform: translate(-20px, 20px) scale(0.95); }
+    }
+
+    .noise {
+      position: fixed;
+      inset: 0;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)'/%3E%3C/svg%3E");
+      opacity: 0.03;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .container {
+      position: relative;
+      z-index: 1;
+      max-width: 440px;
+      margin: 0 auto;
+      padding: 48px 20px;
+      min-height: 100vh;
+    }
+
+    .header {
+      text-align: center;
+      margin-bottom: 32px;
+    }
+
+    .logo {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 64px;
+      height: 64px;
+      background: linear-gradient(135deg, #6366f1 0%, #8b5cf6 50%, #a855f7 100%);
+      border-radius: 20px;
+      margin-bottom: 24px;
+      box-shadow:
+        0 0 0 1px rgba(255,255,255,0.1),
+        0 20px 50px -10px var(--accent-glow);
+      position: relative;
+    }
+
+    .logo::before {
+      content: '';
+      position: absolute;
+      inset: -1px;
+      border-radius: 20px;
+      padding: 1px;
+      background: linear-gradient(135deg, rgba(255,255,255,0.3), transparent);
+      -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+      mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+      -webkit-mask-composite: xor;
+      mask-composite: exclude;
+    }
+
+    .logo svg {
+      width: 32px;
+      height: 32px;
+      fill: white;
+    }
+
+    h1 {
+      font-size: 32px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      margin-bottom: 8px;
+      background: linear-gradient(135deg, #fff 0%, #a1a1aa 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .subtitle {
+      color: var(--text-muted);
+      font-size: 15px;
+      font-weight: 400;
+    }
+
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 24px;
+      padding: 32px;
+      backdrop-filter: blur(40px);
+      box-shadow:
+        0 0 0 1px rgba(255,255,255,0.05) inset,
+        0 20px 50px -20px rgba(0,0,0,0.5);
+    }
+
+    .form-group { margin-bottom: 20px; }
+
+    label {
+      display: block;
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--text-secondary);
+      margin-bottom: 8px;
+      letter-spacing: 0.01em;
+    }
+
+    input, select {
+      width: 100%;
+      padding: 14px 16px;
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      color: var(--text-primary);
+      font-size: 15px;
+      font-family: inherit;
+      transition: all 0.2s ease;
+      outline: none;
+    }
+
+    input::placeholder { color: var(--text-muted); }
+
+    input:focus, select:focus {
+      border-color: var(--border-focus);
+      box-shadow: 0 0 0 3px var(--accent-glow), 0 0 20px -5px var(--accent-glow);
+    }
+
+    select {
+      cursor: pointer;
+      appearance: none;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 24 24' fill='none' stroke='%23a1a1aa' stroke-width='2'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 12px center;
+      padding-right: 44px;
+    }
+
+    select option {
+      background: var(--bg-secondary);
+      color: var(--text-primary);
+    }
+
+    .hint {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-top: 6px;
+    }
+
+    .hint a {
+      color: var(--accent-hover);
+      text-decoration: none;
+      transition: color 0.2s;
+    }
+
+    .hint a:hover { color: #a5b4fc; }
+
+    .form-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    .btn {
+      width: 100%;
+      padding: 16px 24px;
+      background: linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%);
+      border: none;
+      border-radius: 12px;
+      color: white;
+      font-size: 15px;
+      font-weight: 600;
+      font-family: inherit;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      position: relative;
+      overflow: hidden;
+      box-shadow: 0 0 0 1px rgba(255,255,255,0.1) inset;
+    }
+
+    .btn::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(135deg, rgba(255,255,255,0.2) 0%, transparent 50%);
+      opacity: 0;
+      transition: opacity 0.3s;
+    }
+
+    .btn:hover:not(:disabled) {
+      transform: translateY(-2px);
+      box-shadow:
+        0 0 0 1px rgba(255,255,255,0.1) inset,
+        0 10px 40px -10px var(--accent-glow);
+    }
+
+    .btn:hover:not(:disabled)::before { opacity: 1; }
+
+    .btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    .btn-content {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      position: relative;
+      z-index: 1;
+    }
+
+    /* Progress */
+    .progress-section {
+      display: none;
+      margin-top: 32px;
+      padding-top: 32px;
+      border-top: 1px solid var(--border);
+      animation: fadeIn 0.5s ease;
+    }
+
+    .progress-section.active { display: block; }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .progress-header {
+      text-align: center;
+      margin-bottom: 24px;
+    }
+
+    .progress-header h2 {
+      font-size: 18px;
+      font-weight: 600;
+      margin-bottom: 8px;
+    }
+
+    .funny-quote {
+      font-size: 13px;
+      color: var(--text-muted);
+      font-style: italic;
+      min-height: 40px;
+      line-height: 1.5;
+    }
+
+    .progress-steps {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .step {
+      display: flex;
+      align-items: center;
+      padding: 12px 14px;
+      border-radius: 12px;
+      transition: all 0.3s ease;
+      opacity: 0.3;
+      background: transparent;
+      border: 1px solid transparent;
+    }
+
+    .step.completed {
+      opacity: 1;
+      background: rgba(16, 185, 129, 0.08);
+      border-color: rgba(16, 185, 129, 0.15);
+    }
+
+    .step.current {
+      opacity: 1;
+      background: rgba(99, 102, 241, 0.1);
+      border-color: rgba(99, 102, 241, 0.25);
+    }
+
+    .step-icon {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-right: 14px;
+      font-size: 16px;
+      background: rgba(255,255,255,0.05);
+      border: 1px solid var(--border);
+      transition: all 0.3s;
+    }
+
+    .step.completed .step-icon {
+      background: var(--success);
+      border-color: var(--success);
+      color: white;
+      box-shadow: 0 4px 15px var(--success-glow);
+    }
+
+    .step.current .step-icon {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: white;
+      animation: glow 2s ease-in-out infinite;
+    }
+
+    @keyframes glow {
+      0%, 100% { box-shadow: 0 4px 15px var(--accent-glow); }
+      50% { box-shadow: 0 4px 25px var(--accent-glow), 0 0 40px var(--accent-glow); }
+    }
+
+    .step-label {
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--text-muted);
+    }
+
+    .step.completed .step-label { color: var(--success); }
+    .step.current .step-label { color: var(--accent-hover); }
+
+    /* Result */
+    .result-card {
+      display: none;
+      margin-top: 24px;
+      background: linear-gradient(135deg, rgba(16, 185, 129, 0.1) 0%, rgba(6, 182, 212, 0.05) 100%);
+      border: 1px solid rgba(16, 185, 129, 0.2);
+      border-radius: 16px;
+      padding: 24px;
+      animation: slideUp 0.5s ease;
+    }
+
+    .result-card.active { display: block; }
+
+    @keyframes slideUp {
+      from { opacity: 0; transform: translateY(20px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .result-header {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      margin-bottom: 20px;
+    }
+
+    .result-icon {
+      width: 48px;
+      height: 48px;
+      background: linear-gradient(135deg, #10b981 0%, #06b6d4 100%);
+      border-radius: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 22px;
+      color: white;
+      box-shadow: 0 8px 25px var(--success-glow);
+    }
+
+    .result-title {
+      font-size: 18px;
+      font-weight: 600;
+      color: var(--success);
+    }
+
+    .result-subtitle {
+      font-size: 13px;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .result-details {
+      background: rgba(0,0,0,0.2);
+      border-radius: 12px;
+      padding: 4px;
+      margin-bottom: 16px;
+    }
+
+    .detail-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 12px 14px;
+    }
+
+    .detail-row:not(:last-child) {
+      border-bottom: 1px solid var(--border);
+    }
+
+    .detail-label {
+      font-size: 13px;
+      color: var(--text-muted);
+    }
+
+    .detail-value {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text-primary);
+      font-family: 'SF Mono', 'Fira Code', 'Consolas', monospace;
+    }
+
+    .cockpit-btn {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      width: 100%;
+      padding: 14px;
+      background: linear-gradient(135deg, #10b981 0%, #06b6d4 100%);
+      border: none;
+      border-radius: 12px;
+      color: white;
+      font-size: 14px;
+      font-weight: 600;
+      text-decoration: none;
+      transition: all 0.3s;
+      box-shadow: 0 0 0 1px rgba(255,255,255,0.1) inset;
+    }
+
+    .cockpit-btn:hover {
+      transform: translateY(-2px);
+      box-shadow:
+        0 0 0 1px rgba(255,255,255,0.1) inset,
+        0 10px 30px -10px var(--success-glow);
+    }
+
+    .claude-tip {
+      display: flex;
+      align-items: flex-start;
+      gap: 14px;
+      background: linear-gradient(135deg, rgba(139, 92, 246, 0.15) 0%, rgba(99, 102, 241, 0.1) 100%);
+      border: 1px solid rgba(139, 92, 246, 0.3);
+      border-radius: 14px;
+      padding: 16px;
+      margin-bottom: 16px;
+    }
+
+    .claude-tip-icon {
+      font-size: 28px;
+      line-height: 1;
+      flex-shrink: 0;
+    }
+
+    .claude-tip-content {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .claude-tip-title {
+      font-size: 14px;
+      font-weight: 600;
+      color: #a78bfa;
+      margin-bottom: 4px;
+    }
+
+    .claude-tip-text {
+      font-size: 13px;
+      color: var(--text-secondary);
+      line-height: 1.5;
+      margin-bottom: 8px;
+    }
+
+    .claude-tip-text code {
+      background: rgba(139, 92, 246, 0.2);
+      color: #c4b5fd;
+      padding: 2px 8px;
+      border-radius: 6px;
+      font-family: 'SF Mono', 'Fira Code', 'Consolas', monospace;
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .claude-tip-link {
+      font-size: 12px;
+      color: #a78bfa;
+      text-decoration: none;
+      font-weight: 500;
+      transition: color 0.2s;
+    }
+
+    .claude-tip-link:hover {
+      color: #c4b5fd;
+    }
+
+    .spinner {
+      width: 18px;
+      height: 18px;
+      border: 2px solid rgba(255,255,255,0.2);
+      border-top-color: white;
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+    }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .footer {
+      text-align: center;
+      margin-top: 32px;
+      font-size: 13px;
+      color: var(--text-muted);
+    }
+
+    .footer a {
+      color: var(--text-secondary);
+      text-decoration: none;
+      transition: color 0.2s;
+    }
+
+    .footer a:hover { color: var(--accent-hover); }
+  </style>
+</head>
+<body>
+  <div class="bg-effects">
+    <div class="orb orb-1"></div>
+    <div class="orb orb-2"></div>
+    <div class="orb orb-3"></div>
+  </div>
+  <div class="noise"></div>
+
+  <div class="container">
+    <div class="header">
+      <div class="logo">
+        <svg viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 17.93c-3.95-.49-7-3.85-7-7.93 0-.62.08-1.21.21-1.79L9 15v1c0 1.1.9 2 2 2v1.93zm6.9-2.54c-.26-.81-1-1.39-1.9-1.39h-1v-3c0-.55-.45-1-1-1H8v-2h2c.55 0 1-.45 1-1V7h2c1.1 0 2-.9 2-2v-.41c2.93 1.19 5 4.06 5 7.41 0 2.08-.8 3.97-2.1 5.39z"/></svg>
+      </div>
+      <h1>Droplet Deploy</h1>
+      <p class="subtitle">Launch cloud servers in seconds</p>
+    </div>
+
+    <div class="card">
+      <form id="dropletForm">
+        <div class="form-group">
+          <label>API Token</label>
+          <input type="password" id="doToken" required placeholder="dop_v1_...">
+          <p class="hint">Get yours at <a href="https://cloud.digitalocean.com/account/api/tokens" target="_blank">DigitalOcean API</a></p>
+        </div>
+
+        <div class="form-group">
+          <label>Server Name</label>
+          <input type="text" id="dropletName" placeholder="my-server" pattern="[a-zA-Z0-9\-]+" required>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label>Username</label>
+            <input type="text" id="username" required placeholder="admin" pattern="[a-z_][a-z0-9_-]*">
+          </div>
+          <div class="form-group">
+            <label>Password</label>
+            <input type="password" id="password" required minlength="8" placeholder="Min 8 chars">
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label>Region</label>
+            <select id="region">
+              <option value="nyc3">New York</option>
+              <option value="sfo3">San Francisco</option>
+              <option value="ams3">Amsterdam</option>
+              <option value="sgp1">Singapore</option>
+              <option value="lon1">London</option>
+              <option value="fra1">Frankfurt</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Size</label>
+            <select id="size">
+              <option value="s-1vcpu-1gb">1GB - $6/mo</option>
+              <option value="s-1vcpu-2gb">2GB - $12/mo</option>
+              <option value="s-2vcpu-4gb" selected>4GB - $24/mo</option>
+              <option value="s-4vcpu-8gb">8GB - $48/mo</option>
+            </select>
+          </div>
+        </div>
+
+        <button type="submit" class="btn" id="submitBtn">
+          <span class="btn-content">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z"/></svg>
+            Deploy Server
+          </span>
+        </button>
+      </form>
+
+      <div class="progress-section" id="progressSection">
+        <div class="progress-header">
+          <h2 id="progressTitle">Deploying your server...</h2>
+          <p class="funny-quote" id="funnyQuote"></p>
+        </div>
+
+        <div class="progress-steps" id="progressSteps"></div>
+
+        <div class="result-card" id="resultCard">
+          <div class="result-header">
+            <div class="result-icon">&#10003;</div>
+            <div>
+              <div class="result-title">Deployment Complete</div>
+              <div class="result-subtitle">Your server is ready to use</div>
+            </div>
+          </div>
+
+          <div class="result-details">
+            <div class="detail-row">
+              <span class="detail-label">IP Address</span>
+              <span class="detail-value" id="resultIp">-</span>
+            </div>
+            <div class="detail-row">
+              <span class="detail-label">Username</span>
+              <span class="detail-value" id="resultUsername">-</span>
+            </div>
+            <div class="detail-row">
+              <span class="detail-label">Password</span>
+              <span class="detail-value">As entered</span>
+            </div>
+          </div>
+
+          <div class="claude-tip">
+            <div class="claude-tip-icon">&#129302;</div>
+            <div class="claude-tip-content">
+              <div class="claude-tip-title">Claude Code Installed!</div>
+              <div class="claude-tip-text">SSH into your server and run <code>claude</code> to start coding with AI</div>
+              <a href="https://www.npmjs.com/package/@anthropic-ai/claude-code" target="_blank" class="claude-tip-link">Learn more &rarr;</a>
+            </div>
+          </div>
+
+          <a href="#" id="cockpitLink" class="cockpit-btn" target="_blank">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 13v6a2 2 0 01-2 2H5a2 2 0 01-2-2V8a2 2 0 012-2h6M15 3h6v6M10 14L21 3"/></svg>
+            Open Cockpit Dashboard
+          </a>
+        </div>
+      </div>
+    </div>
+
+    <div class="footer">
+      Powered by <a href="https://www.digitalocean.com" target="_blank">DigitalOcean</a>
+    </div>
+  </div>
+
+  <script>
+    const STEPS = [
+      { id: 1, name: 'booting', label: 'Booting Server', icon: '&#9889;' },
+      { id: 2, name: 'updating', label: 'Updating System', icon: '&#8635;' },
+      { id: 3, name: 'cockpit', label: 'Installing Cockpit', icon: '&#9881;' },
+      { id: 4, name: 'firewall', label: 'Configuring Firewall', icon: '&#128274;' },
+      { id: 5, name: 'nvm', label: 'Installing NVM', icon: '&#128230;' },
+      { id: 6, name: 'nodejs', label: 'Installing Node.js', icon: '&#11208;' },
+      { id: 7, name: 'claudecode', label: 'Installing Claude Code', icon: '&#129302;' },
+      { id: 8, name: 'finalizing', label: 'Finalizing Setup', icon: '&#9881;' },
+      { id: 9, name: 'complete', label: 'Ready!', icon: '&#10003;' }
+    ];
+
+    const FUNNY_QUOTES = {
+      booting: [
+        "Waking up the hamsters that power your server...",
+        "Convincing electrons to flow in the right direction...",
+        "Summoning your server from the digital void...",
+        "Server is doing its morning stretches..."
+      ],
+      updating: [
+        "Teaching your server all the new tricks...",
+        "Your server is binge-watching software updates...",
+        "Installing 99 patches... 100 patches... almost there!",
+        "Downloading the wisdom of the ancients..."
+      ],
+      cockpit: [
+        "Adding a fancy control panel with ALL the buttons...",
+        "Installing the command center of your dreams...",
+        "Cockpit: Because clicking beats typing. Sometimes.",
+        "Making your terminal jealous with this GUI..."
+      ],
+      firewall: [
+        "Building a digital fortress around your server...",
+        "Training guard dogs made of pure code...",
+        "Creating a bouncer that actually checks IDs...",
+        "Setting up velvet ropes for your ports..."
+      ],
+      nvm: [
+        "Installing the 'I need THAT version of Node' tool...",
+        "NVM: Because one Node version is never enough!",
+        "Preparing for inevitable Node version chaos...",
+        "Setting up the buffet of Node.js versions..."
+      ],
+      nodejs: [
+        "npm install universe --save (just kidding)...",
+        "Downloading JavaScript for the server side...",
+        "Installing the engine that powers the internet...",
+        "Node.js: Making servers speak JS since 2009!"
+      ],
+      claudecode: [
+        "Installing your AI coding assistant...",
+        "Teaching your server to speak Claude...",
+        "Adding superpowers to your terminal...",
+        "Claude Code: Your new best coding buddy!"
+      ],
+      finalizing: [
+        "Putting the cherry on top of your server sundae...",
+        "Crossing the t's and dotting the i's...",
+        "Almost there! Just making things perfect...",
+        "Doing the final boss configuration..."
+      ],
+      complete: [
+        "Your server is ready to rock!",
+        "Mission accomplished! Go build something awesome!",
+        "Houston, we have a server!",
+        "Boom! Deployed like a boss!"
+      ]
+    };
+
+    function getRandomQuote(stepName) {
+      const quotes = FUNNY_QUOTES[stepName] || FUNNY_QUOTES.booting;
+      return quotes[Math.floor(Math.random() * quotes.length)];
+    }
+
+    function renderSteps(currentStep) {
+      const container = document.getElementById('progressSteps');
+      container.innerHTML = STEPS.map(step => {
+        let statusClass = '';
+        if (step.id < currentStep) statusClass = 'completed';
+        else if (step.id === currentStep) statusClass = 'current';
+        const icon = step.id < currentStep ? '&#10003;' : step.icon;
+        return `
+          <div class="step ${statusClass}">
+            <div class="step-icon">${icon}</div>
+            <span class="step-label">${step.label}</span>
+          </div>
+        `;
+      }).join('');
+    }
+
+    const form = document.getElementById('dropletForm');
+    const submitBtn = document.getElementById('submitBtn');
+    const progressSection = document.getElementById('progressSection');
+    const progressTitle = document.getElementById('progressTitle');
+    const funnyQuote = document.getElementById('funnyQuote');
+    const resultCard = document.getElementById('resultCard');
+
+    let currentDropletId = null;
+    let currentToken = null;
+    let currentUsername = null;
+    let pollInterval = null;
+    let quoteInterval = null;
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const data = {
+        doToken: document.getElementById('doToken').value,
+        dropletName: document.getElementById('dropletName').value,
+        username: document.getElementById('username').value,
+        password: document.getElementById('password').value,
+        region: document.getElementById('region').value,
+        size: document.getElementById('size').value
+      };
+      currentToken = data.doToken;
+      currentUsername = data.username;
+      submitBtn.disabled = true;
+      submitBtn.innerHTML = '<span class="btn-content"><div class="spinner"></div>Deploying...</span>';
+
+      try {
+        const response = await fetch('/api/create-droplet', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(data)
+        });
+        const result = await response.json();
+        if (result.success) {
+          currentDropletId = result.dropletId;
+          progressSection.classList.add('active');
+          renderSteps(1);
+          funnyQuote.textContent = getRandomQuote('booting');
+          startProgressPolling();
+        } else {
+          throw new Error(result.error);
+        }
+      } catch (error) {
+        alert('Error: ' + error.message);
+        submitBtn.disabled = false;
+        submitBtn.innerHTML = '<span class="btn-content"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z"/></svg>Deploy Server</span>';
+      }
+    });
+
+    function startProgressPolling() {
+      let lastStep = 0;
+      quoteInterval = setInterval(() => {
+        const currentStepName = STEPS.find(s => s.id === lastStep)?.name || 'booting';
+        funnyQuote.textContent = getRandomQuote(currentStepName);
+      }, 4000);
+
+      pollInterval = setInterval(async () => {
+        try {
+          const response = await fetch(`/api/droplet/${currentDropletId}/status`, {
+            headers: { 'Authorization': `Bearer ${currentToken}` }
+          });
+          const data = await response.json();
+          if (data.success) {
+            const currentStep = data.step || 1;
+            if (currentStep !== lastStep) {
+              lastStep = currentStep;
+              renderSteps(currentStep);
+              funnyQuote.textContent = getRandomQuote(data.stepName);
+              const stepInfo = STEPS.find(s => s.id === currentStep);
+              if (stepInfo) {
+                progressTitle.textContent = stepInfo.id === 9 ? 'Deployment Complete!' : stepInfo.label + '...';
+              }
+            }
+            if (data.done && data.cockpitUrl) {
+              clearInterval(pollInterval);
+              clearInterval(quoteInterval);
+              progressTitle.textContent = 'Deployment Complete!';
+              funnyQuote.textContent = getRandomQuote('complete');
+              document.getElementById('resultIp').textContent = data.ip;
+              document.getElementById('resultUsername').textContent = currentUsername;
+              document.getElementById('cockpitLink').href = data.cockpitUrl;
+              resultCard.classList.add('active');
+              submitBtn.disabled = false;
+              submitBtn.innerHTML = '<span class="btn-content"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>Deploy Another</span>';
+            }
+          }
+        } catch (error) {
+          console.error('Poll error:', error);
+        }
+      }, 3000);
+    }
+  </script>
+</body>
+</html>
